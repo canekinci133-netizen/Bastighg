@@ -1,0 +1,147 @@
+# AllMobDrops - Reihenfolge der Mobs und ihre Drops
+#
+# mob:    Minecraft-ID des Mobs (ohne "minecraft:")
+# drops:  Items, die man von diesem Mob bekommen muss (Bukkit-Material-Namen)
+#         "A|B" in Anfuehrungszeichen = eine der Varianten reicht
+# Handitems zaehlen mit, Ruestung nicht.
+#
+# Nach Aenderungen: /amd reload
+#
+# Bewusst NICHT in der Liste (bei Bedarf selbst einbauen):
+#   - Koepfe durch aufgeladene Creeper (ZOMBIE_HEAD, SKELETON_SKULL, CREEPER_HEAD, PIGLIN_HEAD)
+#   - Schallplatten bei Skelett/Creeper-Kills (MUSIC_DISC_13, MUSIC_DISC_CAT, ...)
+#   - gebratenes Fleisch bei brennenden Mobs (COOKED_BEEF, COOKED_PORKCHOP, ...)
+#   - Mobs ohne Drops und Mobs, die es im Survival nicht gibt (z.B. Zombiepferd)
+
+stages:
+  # ---------- Start: Tiere an der Oberflaeche ----------
+  - mob: cow
+    drops: [LEATHER, BEEF]
+  - mob: pig
+    drops: [PORKCHOP]
+  - mob: chicken
+    drops: [FEATHER, CHICKEN]
+  - mob: sheep
+    drops: [MUTTON, WHITE_WOOL, ORANGE_WOOL, MAGENTA_WOOL, LIGHT_BLUE_WOOL, YELLOW_WOOL, LIME_WOOL, PINK_WOOL, GRAY_WOOL, LIGHT_GRAY_WOOL, CYAN_WOOL, PURPLE_WOOL, BLUE_WOOL, BROWN_WOOL, GREEN_WOOL, RED_WOOL, BLACK_WOOL]
+  - mob: rabbit
+    drops: [RABBIT, RABBIT_HIDE, RABBIT_FOOT]
+  - mob: horse
+    drops: [LEATHER]
+  - mob: donkey
+    drops: [LEATHER]
+  - mob: mule
+    drops: [LEATHER]
+  - mob: llama
+    drops: [LEATHER]
+
+  # ---------- Erste Naechte: Monster der Oberwelt ----------
+  - mob: zombie
+    drops: [ROTTEN_FLESH, IRON_INGOT, CARROT, POTATO, IRON_SWORD, IRON_SHOVEL]
+  - mob: skeleton
+    drops: [BONE, ARROW, BOW]
+  - mob: spider
+    drops: [STRING, SPIDER_EYE]
+  - mob: creeper
+    drops: [GUNPOWDER]
+  - mob: enderman
+    drops: [ENDER_PEARL]
+  - mob: witch
+    drops: [GLOWSTONE_DUST, REDSTONE, SPIDER_EYE, SUGAR, STICK, GLASS_BOTTLE, GUNPOWDER]
+  - mob: slime
+    drops: [SLIME_BALL]
+  - mob: cave_spider
+    drops: [STRING, SPIDER_EYE]
+
+  # ---------- Wasser ----------
+  - mob: squid
+    drops: [INK_SAC]
+  - mob: glow_squid
+    drops: [GLOW_INK_SAC]
+  - mob: cod
+    drops: [COD, BONE_MEAL]
+  - mob: salmon
+    drops: [SALMON, BONE_MEAL]
+  - mob: tropical_fish
+    drops: [TROPICAL_FISH, BONE_MEAL]
+  - mob: pufferfish
+    drops: [PUFFERFISH, BONE_MEAL]
+  - mob: dolphin
+    drops: [COD]
+  - mob: guardian
+    drops: [PRISMARINE_SHARD, PRISMARINE_CRYSTALS, "COD|SALMON|PUFFERFISH|TROPICAL_FISH"]
+  - mob: elder_guardian
+    drops: [PRISMARINE_SHARD, PRISMARINE_CRYSTALS, WET_SPONGE, "COD|SALMON|PUFFERFISH|TROPICAL_FISH"]
+
+  # ---------- Weitere Tiere (Biome erkunden) ----------
+  - mob: mooshroom
+    drops: [LEATHER, BEEF]
+  - mob: polar_bear
+    drops: [COD, SALMON]
+  - mob: panda
+    drops: [BAMBOO]
+  - mob: parrot
+    drops: [FEATHER]
+  - mob: trader_llama
+    drops: [LEATHER]
+  - mob: skeleton_horse
+    drops: [BONE]
+
+  # ---------- Zombie- und Skelett-Varianten, Phantom ----------
+  - mob: drowned
+    drops: [ROTTEN_FLESH, "COPPER_INGOT|GOLD_INGOT", NAUTILUS_SHELL, TRIDENT]
+  - mob: husk
+    drops: [ROTTEN_FLESH, IRON_INGOT, CARROT, POTATO, IRON_SWORD, IRON_SHOVEL]
+  - mob: zombie_villager
+    drops: [ROTTEN_FLESH, IRON_INGOT, CARROT, POTATO, IRON_SWORD, IRON_SHOVEL]
+  - mob: stray
+    drops: [BONE, ARROW, TIPPED_ARROW, BOW]
+  - mob: bogged
+    drops: [BONE, ARROW, TIPPED_ARROW, BOW]
+  - mob: phantom
+    drops: [PHANTOM_MEMBRANE]
+
+  # ---------- Illager und Golems ----------
+  - mob: pillager
+    drops: [CROSSBOW, WHITE_BANNER, OMINOUS_BOTTLE]
+  - mob: vindicator
+    drops: [IRON_AXE, EMERALD]
+  - mob: evoker
+    drops: [TOTEM_OF_UNDYING, EMERALD]
+  - mob: ravager
+    drops: [SADDLE]
+  - mob: iron_golem
+    drops: [IRON_INGOT, POPPY]
+  - mob: snow_golem
+    drops: [SNOWBALL]
+
+  # ---------- Nether (Eisen aus Zombies ist dann schon da) ----------
+  - mob: zombified_piglin
+    drops: [ROTTEN_FLESH, GOLD_NUGGET, GOLD_INGOT, GOLDEN_SWORD]
+  - mob: piglin
+    drops: [GOLDEN_SWORD, CROSSBOW]
+  - mob: piglin_brute
+    drops: [GOLDEN_AXE]
+  - mob: hoglin
+    drops: [PORKCHOP, LEATHER]
+  - mob: zoglin
+    drops: [ROTTEN_FLESH]
+  - mob: strider
+    drops: [STRING]
+  - mob: blaze
+    drops: [BLAZE_ROD]
+  - mob: ghast
+    drops: [GHAST_TEAR, GUNPOWDER]
+  - mob: magma_cube
+    drops: [MAGMA_CREAM]
+  - mob: wither_skeleton
+    drops: [COAL, BONE, WITHER_SKELETON_SKULL, STONE_SWORD]
+
+  # ---------- Bosse und Spaetes (Wither erst nach den Witherskeletten) ----------
+  - mob: wither
+    drops: [NETHER_STAR]
+  - mob: shulker
+    drops: [SHULKER_SHELL]
+  - mob: warden
+    drops: [SCULK_CATALYST]
+  - mob: breeze
+    drops: [BREEZE_ROD]

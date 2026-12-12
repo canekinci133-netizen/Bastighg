@@ -1,0 +1,13 @@
+name: AllMobDrops
+version: 1.0.0
+main: de.allmobdrops.AllMobDropsPlugin
+api-version: '1.21'
+description: Challenge - sammle alle Mob-Drops, Mob fuer Mob
+commands:
+  amd:
+    description: AllMobDrops Challenge steuern
+    usage: /amd <status|list|start|stop|skip|reset|reload>
+permissions:
+  allmobdrops.admin:
+    description: Challenge starten, stoppen, zuruecksetzen
+    default: op

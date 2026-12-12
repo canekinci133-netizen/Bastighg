@@ -1,0 +1,14 @@
+# AllMobDrops - Regeln (true = wird vom Plugin erzwungen)
+rules:
+  # Drops von Mobs, die noch nicht "dran" sind, werden entfernt
+  block-future-mob-drops: true
+  # Kisten, Fass, Schatzkisten usw. geben keine Items
+  block-chest-loot: true
+  # Handel mit Dorfbewohnern / Fahrendem Haendler ist gesperrt
+  block-trades: true
+  # Angeln gibt nichts
+  block-fishing: true
+  # Piglin-Tauschhandel gibt nichts
+  block-bartering: true
+  # Abgebaute Bloecke droppen nichts (Standard: aus, Abbauen ist erlaubt)
+  block-mining-drops: false
