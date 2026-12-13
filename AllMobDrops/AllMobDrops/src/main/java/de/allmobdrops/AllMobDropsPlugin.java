@@ -12,19 +12,33 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Cow;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Goat;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockDropItemEvent;
+import org.bukkit.event.block.BlockExplodeEvent;
+import org.bukkit.event.block.BlockFromToEvent;
+import org.bukkit.event.block.LeavesDecayEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.EntityDropItemEvent;
+import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.entity.PiglinBarterEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.player.PlayerFishEvent;
+import org.bukkit.event.player.PlayerHarvestBlockEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerShearEntityEvent;
 import org.bukkit.event.world.LootGenerateEvent;
+import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -94,7 +108,7 @@ public final class AllMobDropsPlugin extends JavaPlugin implements Listener, Tab
 
         for (Player p : Bukkit.getOnlinePlayers()) p.showBossBar(bar);
         updateBar();
-        getLogger().info(stages.size() + " Stufen geladen.");
+        getLogger().info("Version 1.1 - " + stages.size() + " Stufen geladen.");
     }
 
     @Override
@@ -259,6 +273,28 @@ public final class AllMobDropsPlugin extends JavaPlugin implements Listener, Tab
         return getConfig().getBoolean("rules." + key, def);
     }
 
+    /** Challenge laeuft und die Regel ist an. */
+    private boolean active(String key, boolean def) {
+        return running && rule(key, def);
+    }
+
+    private boolean active(String key) {
+        return active(key, true);
+    }
+
+    private static void deny(Player p, String text) {
+        p.sendActionBar(Component.text(text, NamedTextColor.RED));
+    }
+
+    private static boolean holds(Player p, Material... mats) {
+        Material main = p.getInventory().getItemInMainHand().getType();
+        Material off = p.getInventory().getItemInOffHand().getType();
+        for (Material m : mats) {
+            if (main == m || off == m) return true;
+        }
+        return false;
+    }
+
     // ------------------------------------------------------------------ Events: Drops zaehlen
 
     private boolean playerNearby(LivingEntity e) {
@@ -279,6 +315,12 @@ public final class AllMobDropsPlugin extends JavaPlugin implements Listener, Tab
         Integer idx = stageIndex.get(mob);
         if (idx == null || idx < current) return; // nicht Teil der Challenge oder schon erledigt
         if (!playerNearby(dead)) return;
+        if (rule("debug", false)) {
+            List<String> names = new ArrayList<>();
+            for (ItemStack d : e.getDrops()) names.add(d.getType().name());
+            getLogger().info("[debug] " + mob + " gestorben (Stufe " + (idx + 1) + ", aktuell " + (current + 1)
+                    + "), Drops: " + names);
+        }
 
         if (idx > current) {
             // Mob ist noch nicht dran
@@ -295,25 +337,37 @@ public final class AllMobDropsPlugin extends JavaPlugin implements Listener, Tab
 
         Stage st = stages.get(idx);
         Set<Material> g = got.computeIfAbsent(mob, k -> new HashSet<>());
-        boolean changed = false;
+        List<Material> found = new ArrayList<>();
         for (ItemStack drop : e.getDrops()) {
             Material type = drop.getType();
             for (Req r : st.reqs()) {
                 if (r.options().contains(type) && !r.met(g)) {
                     g.add(type);
-                    changed = true;
-                    Bukkit.broadcast(Component.text("+ ", NamedTextColor.GREEN)
-                            .append(Component.translatable(type.translationKey()))
-                            .append(Component.text(" von ", NamedTextColor.GRAY))
-                            .append(mobName(mob)));
+                    found.add(type);
                 }
             }
         }
-        if (changed) {
-            advance(true);
-            saveData();
-            updateBar();
+        if (found.isEmpty()) return;
+
+        // Erst den Stand sichern, dann Meldungen - so geht der Fortschritt auch bei einem Meldungsfehler nicht verloren.
+        saveData();
+        for (Material m : found) {
+            try {
+                Bukkit.broadcast(Component.text("+ ", NamedTextColor.GREEN)
+                        .append(Component.translatable(m.translationKey()))
+                        .append(Component.text(" von ", NamedTextColor.GRAY))
+                        .append(mobName(mob)));
+            } catch (Throwable t) {
+                getLogger().warning("Meldung fehlgeschlagen: " + t);
+            }
         }
+        try {
+            advance(true);
+        } catch (Throwable t) {
+            getLogger().warning("Stufenwechsel-Meldung fehlgeschlagen: " + t);
+        }
+        saveData();
+        updateBar();
     }
 
     // ------------------------------------------------------------------ Events: andere Quellen sperren
@@ -352,7 +406,89 @@ public final class AllMobDropsPlugin extends JavaPlugin implements Listener, Tab
 
     @EventHandler(ignoreCancelled = true)
     public void onBlockDrop(BlockDropItemEvent e) {
-        if (!running || !rule("block-mining-drops", false)) return;
+        if (!active("block-mining-drops", true)) return;
+        // Kisten, Faesser usw.: Inhalt bleibt erhalten, sonst wuerden gelagerte Items verschwinden
+        if (e.getBlockState() instanceof InventoryHolder) return;
+        e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onShear(PlayerShearEntityEvent e) {
+        if (!active("block-shearing", true)) return;
+        e.setCancelled(true);
+        deny(e.getPlayer(), "Scheren ist in dieser Challenge gesperrt.");
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onInteractEntity(PlayerInteractEntityEvent e) {
+        if (!active("block-milking", true)) return;
+        Entity target = e.getRightClicked();
+        if (!(target instanceof Cow) && !(target instanceof Goat)) return;
+        if (holds(e.getPlayer(), Material.BUCKET, Material.BOWL)) {
+            e.setCancelled(true);
+            deny(e.getPlayer(), "Melken und Pilzsuppe sind in dieser Challenge gesperrt.");
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onInteract(PlayerInteractEvent e) {
+        if (!running || e.getAction() != Action.RIGHT_CLICK_BLOCK || e.getClickedBlock() == null) return;
+        Material block = e.getClickedBlock().getType();
+        Player p = e.getPlayer();
+
+        if (rule("block-beehives", true)
+                && (block == Material.BEEHIVE || block == Material.BEE_NEST)
+                && holds(p, Material.GLASS_BOTTLE, Material.SHEARS)) {
+            e.setCancelled(true);
+            deny(p, "Honig und Waben sind in dieser Challenge gesperrt.");
+            return;
+        }
+        if (rule("block-archaeology", true)) {
+            boolean brushing = (block == Material.SUSPICIOUS_SAND || block == Material.SUSPICIOUS_GRAVEL)
+                    && holds(p, Material.BRUSH);
+            if (brushing || block == Material.VAULT) {
+                e.setCancelled(true);
+                deny(p, "Diese Belohnung ist in dieser Challenge gesperrt.");
+            }
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onHarvest(PlayerHarvestBlockEvent e) {
+        if (!active("block-harvesting", true)) return;
+        e.setCancelled(true);
+        deny(e.getPlayer(), "Ernten ist in dieser Challenge gesperrt.");
+    }
+
+    /** Hennen-Eier und aehnliche Item-Drops von Lebewesen (kein Mob-Tod). */
+    @EventHandler(ignoreCancelled = true)
+    public void onEntityDrop(EntityDropItemEvent e) {
+        if (!active("block-entity-item-drops", true)) return;
+        if (e.getEntity() instanceof Player) return;
+        e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onExplode(EntityExplodeEvent e) {
+        if (active("block-explosion-drops", true)) e.setYield(0f);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onBlockExplode(BlockExplodeEvent e) {
+        if (active("block-explosion-drops", true)) e.setYield(0f);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onLeaves(LeavesDecayEvent e) {
+        if (active("block-leaf-decay", true)) e.setCancelled(true);
+    }
+
+    /** Fliessendes Wasser/Lava zerstoert keine Pflanzen, Fackeln usw. mehr (die wuerden Items droppen). */
+    @EventHandler(ignoreCancelled = true)
+    public void onFlow(BlockFromToEvent e) {
+        if (!active("block-flow-drops", true)) return;
+        Material to = e.getToBlock().getType();
+        if (to.isAir() || to == Material.WATER || to == Material.LAVA) return;
         e.setCancelled(true);
     }
 
